@@ -1,4 +1,4 @@
-# Sheets Financial Data
+# Google Spreasheets Financial Data
 
 > **Unofficial.** Not affiliated with Yahoo. Read the [disclaimer](DISCLAIMER.md) before use.
 
