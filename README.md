@@ -1,53 +1,63 @@
-# Google Spreasheets Financial Data
+# Spreadsheets Financial Data
 
-> **Unofficial.** Not affiliated with Yahoo. Read the [disclaimer](DISCLAIMER.md) before use.
+Pull historical financial statements, valuation measures and share prices into Google Sheets, from a sidebar or with custom formulas. No API key or server is needed.
 
-Pulls financial statements, valuation measures, and prices from Yahoo Finance into Google Sheets. It uses unofficial Yahoo endpoints, which can change or stop working without notice.
+> **Unofficial.** Not affiliated with Yahoo or Google. Data comes from unofficial Yahoo Finance endpoints that can change or stop working without notice. Read the [disclaimer](DISCLAIMER.md) before use.
 
-## 1. Setup
+## Contents
+[Features](#features) · [Installation](#installation) · [Quick start](#quick-start) · [Sidebar](#sidebar) · [Functions](#functions) · [Fields](#fields) · [Calculations](#calculations) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Disclaimer](#disclaimer)
 
-The code files are in the `src` folder.
+## Features
+- **Sidebar** that guides you through market, companies, fields and period.
+- **Company search** limited to the market you choose.
+- **384 fields**: 103 Income Statement, 149 Balance Sheet, 123 Cash Flow and 9 Valuation, each with a short description.
+- **Result sheets** with one row per company and period, plus a status column.
+- **Custom formulas**: `YFINANCE`, `YPRICE`, `YHISTORY`.
+- **Resume** after rate limiting.
+- Missing values stay blank, never zero.
 
-1. In your spreadsheet, open **Extensions → Apps Script**.
-2. Create three files and paste in the matching code:
+## Installation
+1. Open a Google Sheet, then **Extensions → Apps Script**.
+2. Create these files and paste in the code from the `src` folder:
 
-| File in Apps Script | Type | Content |
+| Apps Script file | Type | Source |
 |---|---|---|
-| `Main Code` | Script | Functions and data fetching |
-| `Menu` | Script | Menu and sidebar back end |
-| `Sidebar` | HTML | Sidebar interface (the name must be exactly `Sidebar`) |
+| `Main Code` | Script | `src/Main_Code.gs` |
+| `Menu` | Script | `src/Menu.gs` |
+| `Sidebar` | HTML | `src/Sidebar.html` |
 
-3. Make sure no other script in the project defines the same function names.
-4. Click **Save**, reload the spreadsheet, then choose **Financial Data → Open panel**.
-5. Approve the permissions on first use.
+The HTML file must be named exactly `Sidebar`.
 
-No field tab is needed. The field list is built into the code.
+3. Click **Save** and reload the spreadsheet.
+4. Choose **Financial Data → Open panel**.
+5. On first use, review and approve the permissions Google asks for. The script reads and writes your spreadsheet, shows a sidebar and connects to Yahoo.
 
-## 2. Using the panel
+## Quick start
+1. Market: **Indonesia**.
+2. Companies: search `BBCA` and click the result.
+3. Fields: tick **Total Assets** and **Net Income**.
+4. Period: **Annual**, 2022 to 2025.
+5. Click **Get data**.
 
-### Tickers
-| Market | Format |
-|---|---|
-| United States | `AAPL` |
-| Indonesia | `BBCA.JK` |
-| London | `HSBA.L` |
-| Tokyo | `7203.T` |
-| Hong Kong | `0700.HK` |
+## Sidebar
 
-**Choose a market first.** Search, selected cells and typed tickers only accept tickers from that market. Changing the market removes companies from the previous one. For markets other than the US, a ticker typed without a suffix gets it automatically (`UNVR` becomes `UNVR.JK`).
+### 1. Market
+United States, London, Indonesia, Tokyo, Hong Kong, Singapore, Malaysia, Australia, India (NSE), Germany (XETRA), Paris and Toronto. Changing the market removes companies from the previous one.
 
-Then add companies in any of these ways:
-- Search by name or ticker and click a result.
+### 2. Companies
+- Search by name or ticker.
 - Type several tickers separated by commas and press **Enter**.
-- **Use selected cells** reads tickers from the highlighted cells.
+- **Use selected cells** reads tickers from your highlighted cells.
+- Outside the US, a ticker without a suffix gets it automatically (`UNVR` → `UNVR.JK`).
 
-### Getting data
-1. Add companies.
-2. Choose a statement and tick the fields. Selections are kept when you switch statements.
-3. Choose Annual or Quarterly, the year range, and whether to include the period-end price.
-4. Click **Get data**. A new `Results MMdd-HHmmss` sheet is created.
+### 3. Fields
+Pick a statement, filter by name and tick fields. Selections are kept when you switch statements.
 
-Output columns: Ticker, Year, Period end, Report currency, Status, Close price and Price currency (if ticked), then your fields.
+### 4. Period
+Annual or Quarterly, a year range, and an optional period-end share price.
+
+### Output
+**Get data** creates a sheet named `Results MMdd-HHmmss` with these columns: Ticker, Year, Period end, Report currency, Status, Close price and Price currency (optional), then your fields.
 
 | Status | Meaning |
 |---|---|
@@ -57,72 +67,76 @@ Output columns: Ticker, Year, Period end, Report currency, Status, Close price a
 | Rate limited, retry | Wait, then click **Resume** |
 | Error: ... | The request for that ticker failed |
 
-Missing values stay blank, never zero.
-
 ### Formulas
-Open **Formulas** at the bottom of the panel to preview or copy the formulas. To insert them, select an empty cell and click **Insert formulas**. The limit is 50 companies. The **To** year is used.
+Open **Formulas** to preview or copy them. To insert a formula table, select an empty cell and click **Insert formulas** (up to 50 companies; the **To** year is used).
 
-### Documentation
-A short function guide and a searchable field dictionary.
-
-## 3. Functions
-
+## Functions
 Examples use `;` as the separator. Use `,` if your spreadsheet locale is US or UK.
 
-### YFINANCE(ticker; field; period; year)
-Historical statement and valuation values. `period` is `Annual` (default), `Quarterly` or `Trailing`. Without `year`, the latest value is returned. With `Quarterly` and a year, you get the last quarter available in that year.
+### `YFINANCE(ticker; field; period; year)`
+| Argument | Required | Notes |
+|---|---|---|
+| ticker | Yes | e.g. `AAPL`, `BBCA.JK` |
+| field | Yes | A field name or a header range |
+| period | No | `Annual` (default), `Quarterly`, `Trailing` |
+| year | No | Latest value if omitted |
 
 ```
 =YFINANCE("BBCA.JK";"TotalAssets";"Annual";2025)
-=YFINANCE(A2;"Total Revenue";"Quarterly")
+=YFINANCE(A2;"Revenue";"Quarterly")
 =YFINANCE($A2;$B$1:$D$1;"Annual";2025)
 ```
+Shortcuts: `Revenue`, `TotalLiabilities`, `SharesOutstanding`, `Currency`.
 
-- Names ignore spaces and capital letters.
-- Shortcuts: `Revenue`, `TotalLiabilities`, `SharesOutstanding`, `Currency` (report currency).
-- A header range returns one row of values.
-- Possible messages: `No data`, `Unknown field`.
-
-### YPRICE(ticker; date; column)
+### `YPRICE(ticker; date; column)`
 Price on or before a date, looking back up to 14 days. Columns: `open`, `high`, `low`, `close` (default), `adjclose`, `volume`.
-
 ```
 =YPRICE("UNVR.JK")
-=YPRICE("UNVR.JK";DATE(2025;12;31);"close")
+=YPRICE("UNVR.JK";DATE(2025;12;31))
 ```
 
-A date before the company was listed may return an HTTP error.
-
-### YHISTORY(ticker; from; to; interval)
-A price table with Date, Open, High, Low, Close, Adj Close and Volume. `interval` is `1d` (default), `1wk` or `1mo`. Leave enough empty cells below and to the right.
-
+### `YHISTORY(ticker; from; to; interval)`
+A price table. Interval: `1d` (default), `1wk`, `1mo`. Leave empty cells below and to the right.
 ```
 =YHISTORY("UNVR.JK";DATE(2025;1;1);DATE(2025;12;31);"1mo")
 ```
 
-## 4. Calculations
+## Fields
+See [docs/FIELDS.md](docs/FIELDS.md). Availability differs by company, and Yahoo usually provides only a few recent years.
 
-- **Currency:** price and report currencies can differ. Convert before combining them. London prices are often in pence (GBp).
-- **Market cap at period end:** close price × `OrdinarySharesNumber`. Check companies with stock splits, because past prices are split-adjusted while older share counts may not be.
-- **Tobin's Q (approximation):** (market cap + `TotalLiabilitiesNetMinorityInterest`) / `TotalAssets`, all in one currency.
-- **ROA:** `NetIncome` / `TotalAssets`.
-- For research, check a sample against audited reports.
+## Calculations
+Put all values in the same currency first.
 
-## 5. Troubleshooting
+| Measure | Formula |
+|---|---|
+| Return on assets | `NetIncome / TotalAssets` |
+| Debt to equity | `TotalDebt / StockholdersEquity` |
+| Market cap at period end | Close price × `OrdinarySharesNumber` |
+| Tobin's Q (approximation) | (Market cap + `TotalLiabilitiesNetMinorityInterest`) / `TotalAssets` |
 
+Check companies with stock splits: past prices are split-adjusted, while older share counts may not be. London prices are often in pence (GBp).
+
+## Troubleshooting
 | Problem | What to do |
 |---|---|
-| `HTTP 429` | Too many requests. Wait and retry with fewer rows |
+| `HTTP 429` | Too many requests. Wait, then retry with fewer rows |
 | `No data` | Yahoo has no value for that field, year or company |
+| `Unknown field` | Check the spelling in [docs/FIELDS.md](docs/FIELDS.md) |
 | `#NAME?` | Save the script and reload the spreadsheet |
 | Menu missing | Reload the spreadsheet |
+| A company is not in search | Type its ticker with the market suffix |
 
-Statement results are cached for 6 hours. After many formulas calculate, use **Paste special → Values only** to freeze them.
+## Limitations
+- Data can be missing, delayed or wrong. Verify important figures against official filings.
+- Statement results are cached for up to 6 hours.
+- Large requests can hit rate limits or Apps Script quotas. Work in smaller batches.
+- To freeze formula results, use **Paste special → Values only**.
 
-## 6. Field list
+## Contributing
+Bug reports and suggestions are welcome through GitHub Issues. Include the ticker, field, period and error message, and leave out private spreadsheet links and data.
 
-See [docs/FIELDS.md](docs/FIELDS.md).
+## Disclaimer
+This tool only requests data from Yahoo Finance; it does not create or verify it. Yahoo's Terms of Service restrict automated access, and you are responsible for complying with them. Nothing here is financial or legal advice. See [DISCLAIMER.md](DISCLAIMER.md).
 
-## 7. License and credits
-
-Released under the MIT License (see `LICENSE`). The statement field names come from the [yfinance](https://github.com/ranaroussi/yfinance) project (Apache License 2.0). Built with assistance from Claude (Anthropic). See [DISCLAIMER.md](DISCLAIMER.md). Users are responsible for following Yahoo's terms of service.
+## License and credits
+MIT License, see [LICENSE](LICENSE). Statement field names come from [yfinance](https://github.com/ranaroussi/yfinance) (Apache License 2.0). Built with assistance from Claude (Anthropic).
